@@ -3,7 +3,7 @@
 An end-to-end analytics project: find where a marketplace loses revenue and which lever pays back most.
 
 > **Status: in progress.** Setup, data assessment, and the funnel and revenue analysis are complete.
-> Delivery-experience analysis is complete. Predictive modelling, A/B design, NLP and the dashboard are not yet built.
+> Delivery-experience and review-text analyses are complete. Repeat-purchase modelling, A/B design and the dashboard are not yet built.
 > This README lists only verified facts and will be updated with results.
 
 ## Business question
@@ -30,6 +30,11 @@ From [`docs/analysis_02_delivery_experience.md`](docs/analysis_02_delivery_exper
 - Repeat purchase differs little: -0.38 pp (95% CI -0.73 to +0.05); after adjustment the average effect is -0.28 pp (-0.69 to +0.14). This is not statistically detectable and the study could only detect gaps of about 0.6 pp or more.
 - Even if fully causal, repeat revenue at stake is about 0.02% of first-order revenue (upper range 0.05%), so delivery speed is a small lever for repeat revenue here. Effects on new-customer conversion are not measurable with this data.
 
+From [`docs/analysis_03_review_text.md`](docs/analysis_03_review_text.md) (38,595 commented orders; Portuguese text):
+- Only 40% of reviewed orders carry a comment, and commenters are much unhappier than average (23.8% bad vs 5.3%), so text describes people who chose to write.
+- Delivery themes (never arrived or late) appear in 67% of bad reviews on late orders and 22% on on-time orders. Most bad commented reviews (6,330 of 9,188) come from on-time orders, whose complaints are mostly partial deliveries, wrong items, defects and returns, which faster delivery would not fix.
+- A TF-IDF logistic baseline, trained on earlier months and scored once on April to August 2018, reaches average precision 0.84 (95% CI 0.83 to 0.86) against 0.21 for no skill. It reads text written with the score, so it is a labelling tool, not an early-warning model. The keyword tagger is about 92% right on tags (40-review hand check) but leaves about a third of bad reviews untagged.
+
 ## Project structure
 ```
 data/raw/          source CSVs (not committed; see data/README.md)
@@ -53,7 +58,7 @@ make db profile test
 ## Methods (planned)
 SQL funnel and revenue decomposition; confidence intervals and adjusted comparisons for delivery experience;
 rare-event classification with time-based validation; A/B test power analysis on simulated data (always labelled);
-Portuguese review text classification. Details in the charter.
+Portuguese review text classification (done). Details in the charter.
 
 ## Data and license
 Olist Brazilian E-Commerce Public Dataset, CC BY-NC-SA 4.0. Data is not redistributed here. Code in this repo is released under the MIT License (see `LICENSE`); the data is not covered by it.

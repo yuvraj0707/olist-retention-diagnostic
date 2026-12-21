@@ -89,7 +89,7 @@ def verdict(c: dict, alpha: float = ALPHA_PRIMARY) -> str:
 
 def load() -> pd.DataFrame:
     con = duckdb.connect(str(DB_PATH), read_only=True)
-    df = con.sql("SELECT * FROM fct_first_orders").df()
+    df = con.sql("SELECT * FROM fct_first_orders ORDER BY customer_unique_id").df()
     con.close()
     df["late"] = df["is_late"].astype(int)
     df["bad_review"] = np.where(

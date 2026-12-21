@@ -14,6 +14,7 @@ profile:   ## Regenerate docs/data_profile.md
 analysis:  ## Regenerate docs/analysis_0*.md
 	$(PY) -m ecomm.analysis_revenue
 	$(PY) -m ecomm.analysis_delivery
+	$(PY) -m ecomm.analysis_reviews
 
 test:
 	$(PY) -m pytest

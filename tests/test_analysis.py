@@ -51,3 +51,56 @@ def test_min_detectable_difference_shrinks_with_sample_size():
     from ecomm.analysis_delivery import min_detectable_diff
 
     assert min_detectable_diff(0.02, 1000, 10000) > min_detectable_diff(0.02, 5000, 50000)
+
+
+def test_normalize_strips_accents_case_and_punctuation():
+    from ecomm.analysis_reviews import normalize
+
+    assert normalize("  NÃO recebí o produto!!! ") == "nao recebi o produto"
+    assert normalize(None) == ""
+    assert normalize(float("nan")) == ""
+
+
+def test_theme_tagger_finds_clear_cases():
+    from ecomm.analysis_reviews import normalize, tag_themes
+
+    assert "Never arrived / not received" in tag_themes(normalize("Não recebi o produto"))
+    assert "Late delivery" in tag_themes(normalize("Muita demora na entrega"))
+    assert "Defective or damaged" in tag_themes(normalize("Chegou quebrado"))
+    assert "Missing or partial" in tag_themes(normalize("Recebi apenas uma unidade"))
+
+
+def test_theme_tagger_known_false_positives_stay_fixed():
+    from ecomm.analysis_reviews import normalize, tag_themes
+
+    assert "Missing or partial" not in tag_themes(normalize("Falta de compromisso"))
+    assert "Never arrived / not received" not in tag_themes(
+        normalize("O produto não veio funcionando")
+    )
+    assert "Refund or return" not in tag_themes(normalize("Vou fazer uma reclamação"))
+    assert tag_themes(normalize("Adorei, recomendo")) == []
+
+
+def test_time_split_is_disjoint_complete_and_ordered():
+    import pandas as pd
+
+    from ecomm.analysis_reviews import time_split
+
+    df = pd.DataFrame({"purchased_at": pd.date_range("2017-01-01", "2018-08-31", freq="7D")})
+    tr, va, te = time_split(df)
+    assert len(tr) + len(va) + len(te) == len(df)
+    assert tr["purchased_at"].max() < va["purchased_at"].min()
+    assert va["purchased_at"].max() < te["purchased_at"].min()
+
+
+def test_bootstrap_ap_interval_is_ordered_and_reproducible():
+    import numpy as np
+
+    from ecomm.analysis_reviews import boot_ap
+
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 2, 400)
+    p = np.clip(y * 0.4 + rng.random(400) * 0.6, 0, 1)
+    lo, hi = boot_ap(y, p, n=200)
+    assert 0 <= lo <= hi <= 1
+    assert (lo, hi) == boot_ap(y, p, n=200)
