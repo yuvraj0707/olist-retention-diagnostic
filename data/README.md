@@ -12,9 +12,12 @@ CC BY-NC-SA 4.0 (non-commercial, share-alike), so this repo links to the source 
   `olist_products_dataset.csv`, `olist_sellers_dataset.csv`, `product_category_name_translation.csv`
 - Raw files are treated as read-only. All transformations happen in `sql/` and `src/`.
 
-## Secondary dataset (proposed, see docs/decisions/0001): UCI Online Retail II
+## Getting the data without clicking around
 
-- Source: https://archive.ics.uci.edu/dataset/502/online+retail+ii (CC BY 4.0)
-- Place `online_retail_II.xlsx` in `data/raw/online_retail_ii/`.
+With the Kaggle command-line tool configured (`pip install kaggle`, API token in `~/.kaggle`):
 
-Rebuild everything with `make db profile`.
+```bash
+kaggle datasets download -d olistbr/brazilian-ecommerce -p data/raw --unzip
+```
+
+Then rebuild everything with `make all`. No second dataset is used (see `docs/decisions/0001`).

@@ -1,6 +1,6 @@
 # Project charter: Revenue and retention diagnostic
 
-Status: draft v0.1. Written before analysis, so later results can be judged against it.
+Status: final. Written before the analysis so results could be judged against it; the outcome is in `docs/postmortem.md`.
 
 ## 1. Business context (hypothetical)
 Framing: an analyst supporting the Head of Growth at a two-sided e-commerce marketplace
@@ -19,7 +19,7 @@ Where should the next unit of effort go: **acquisition, activation, pricing and 
 | Q4 | Which segments (state, category, payment type) have the highest revenue at risk from late delivery? | Yes | Medium |
 | Q5 | What do unhappy customers write about (NLP on Portuguese review text)? | Yes, 41% of reviews have text | Medium |
 | Q6 | What sample size would a delivery-promise A/B test need, and what is the expected payoff? | Design only; no experiment data exists | Medium |
-| Q7 | Cohort retention and customer lifetime value | Weak on Olist; see ADR 0001 | Proposed: secondary dataset |
+| Q7 | Cohort retention and customer lifetime value | Weak on Olist; see ADR 0001 | Dropped from this project (separate project) |
 
 ## 4. Success criteria
 - Every headline number is reproducible with `make all` from the raw files.
@@ -40,14 +40,14 @@ Where should the next unit of effort go: **acquisition, activation, pricing and 
 ## 6. Risks and assumptions
 | Risk | Mitigation |
 |---|---|
-| Very low repeat rate makes churn models unstable | Report uncertainty; use secondary dataset for cohort and CLV mechanics |
+| Very low repeat rate makes churn models unstable | Report uncertainty; keep cohort and CLV work for a separate project (ADR 0001) |
 | Confounding (late deliveries cluster in certain regions and categories) | Stratify and adjust; use causal language only where supported |
 | Data window edges are thin (2016, late 2018) | Restrict to 2017-01 to 2018-08 |
 | Review text is Portuguese | Use a multilingual or Portuguese-capable model; validate on a hand-labelled sample |
 | License is non-commercial | Do not redistribute data; credit Olist |
 
 ## 7. Out of scope
-Knowledge-graph and fraud analysis (reserved for a separate project), real-time serving, causal claims from observational data without stated assumptions.
+Knowledge-graph and fraud analysis (reserved for a separate project), cohort retention, RFM and customer lifetime value (separate project, see ADR 0001), real-time serving, causal claims from observational data without stated assumptions.
 
 ## 8. Definitions
 See `docs/data_dictionary.md`.
