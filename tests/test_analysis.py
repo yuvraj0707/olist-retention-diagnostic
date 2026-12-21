@@ -104,3 +104,30 @@ def test_bootstrap_ap_interval_is_ordered_and_reproducible():
     lo, hi = boot_ap(y, p, n=200)
     assert 0 <= lo <= hi <= 1
     assert (lo, hi) == boot_ap(y, p, n=200)
+
+
+def test_capture_and_lift_on_a_perfect_and_a_blind_ranking():
+    import numpy as np
+
+    from ecomm.analysis_repeat_model import capture_at, lift_at
+
+    y = np.array([1] * 10 + [0] * 90)
+    perfect = np.concatenate([np.ones(10), np.zeros(90)])
+    assert capture_at(y, perfect, 0.10) == 1.0
+    assert lift_at(y, perfect, 0.10) == 10.0
+    flat = np.zeros(100)  # ties broken by position: the first 10 are the positives here
+    assert capture_at(y, flat, 0.5) == 1.0
+    reverse = np.concatenate([np.zeros(10), np.ones(90)])
+    assert capture_at(y, reverse, 0.10) == 0.0
+
+
+def test_model_time_split_is_disjoint_and_ordered():
+    import pandas as pd
+
+    from ecomm.analysis_repeat_model import time_split
+
+    df = pd.DataFrame({"delivered_at": pd.date_range("2017-01-01", "2018-02-28", freq="3D")})
+    tr, va, te = time_split(df)
+    assert len(tr) + len(va) + len(te) == len(df)
+    assert tr["delivered_at"].max() < va["delivered_at"].min() <= va["delivered_at"].max()
+    assert va["delivered_at"].max() < te["delivered_at"].min()

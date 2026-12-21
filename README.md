@@ -3,7 +3,7 @@
 An end-to-end analytics project: find where a marketplace loses revenue and which lever pays back most.
 
 > **Status: in progress.** Setup, data assessment, and the funnel and revenue analysis are complete.
-> Delivery-experience and review-text analyses are complete. Repeat-purchase modelling, A/B design and the dashboard are not yet built.
+> Delivery, review-text and repeat-purchase modelling analyses are complete. The A/B test design and the dashboard are not yet built.
 > This README lists only verified facts and will be updated with results.
 
 ## Business question
@@ -34,6 +34,11 @@ From [`docs/analysis_03_review_text.md`](docs/analysis_03_review_text.md) (38,59
 - Only 40% of reviewed orders carry a comment, and commenters are much unhappier than average (23.8% bad vs 5.3%), so text describes people who chose to write.
 - Delivery themes (never arrived or late) appear in 67% of bad reviews on late orders and 22% on on-time orders. Most bad commented reviews (6,330 of 9,188) come from on-time orders, whose complaints are mostly partial deliveries, wrong items, defects and returns, which faster delivery would not fix.
 - A TF-IDF logistic baseline, trained on earlier months and scored once on April to August 2018, reaches average precision 0.84 (95% CI 0.83 to 0.86) against 0.21 for no skill. It reads text written with the score, so it is a labelling tool, not an early-warning model. The keyword tagger is about 92% right on tags (40-review hand check) but leaves about a third of bad reviews untagged.
+
+From [`docs/analysis_04_repeat_model.md`](docs/analysis_04_repeat_model.md) (50,945 first-time customers, features known 24 hours after delivery, time-based split):
+- 1.7% buy again within 180 days of delivery. Logistic regression and gradient boosting were tuned on validation months and the best was scored once on December 2017 to February 2018.
+- The signal is weak and unstable: validation ROC AUC 0.51 (no skill), test 0.57 (95% CI 0.54 to 0.61); the top 10% of scores holds 16% of repeat buyers (lift 1.6x). Order, delivery and payment facts alone barely separate who returns, so this score should not drive spend.
+- It ranks propensity, not uplift. Deciding whether a retention campaign pays needs a randomised test, which is the next step.
 
 ## Project structure
 ```

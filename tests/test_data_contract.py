@@ -108,3 +108,27 @@ def test_first_order_cohort_flags_are_consistent(con):
     bad = """SELECT count(*) FROM fct_first_orders
              WHERE repeat_180_excl_24h AND NOT repeat_180"""
     assert scalar(con, bad) == 0
+
+
+def test_model_cohort_one_row_per_person_and_no_leaky_outcomes(con):
+    n, n_people = con.sql(
+        "SELECT count(*), count(DISTINCT customer_unique_id) FROM fct_model_cohort"
+    ).fetchone()
+    assert n == n_people and n > 40000
+    # Full 180-day follow-up from delivery sits inside the usable data (ends 2018-08-31).
+    assert con.sql("SELECT max(delivered_at) FROM fct_model_cohort").fetchone()[0] < dt.datetime(
+        2018, 3, 1
+    )
+    # Nobody who ordered again within 24 hours of delivery is in the cohort, and no target
+    # row has a next order inside that window (checked against the revenue-order table).
+    bad = con.sql(
+        """
+        SELECT count(*) FROM fct_model_cohort c
+        JOIN fct_orders o2 ON o2.customer_unique_id = c.customer_unique_id
+         AND o2.is_revenue_order AND o2.purchased_at > c.purchased_at
+         AND o2.purchased_at <= c.delivered_at + INTERVAL 1 DAY
+        """
+    ).fetchone()[0]
+    assert bad == 0
+    rate = con.sql("SELECT avg(repeat_after_T::int) FROM fct_model_cohort").fetchone()[0]
+    assert 0.005 < rate < 0.05
