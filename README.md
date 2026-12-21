@@ -51,4 +51,4 @@ rare-event classification with time-based validation; A/B test power analysis on
 Portuguese review text classification. Details in the charter.
 
 ## Data and license
-Olist Brazilian E-Commerce Public Dataset, CC BY-NC-SA 4.0. Data is not redistributed here. Code in this repo is the author's own work.
+Olist Brazilian E-Commerce Public Dataset, CC BY-NC-SA 4.0. Data is not redistributed here. Code in this repo is released under the MIT License (see `LICENSE`); the data is not covered by it.
