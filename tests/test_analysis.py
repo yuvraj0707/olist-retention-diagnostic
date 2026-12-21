@@ -131,3 +131,39 @@ def test_model_time_split_is_disjoint_and_ordered():
     assert len(tr) + len(va) + len(te) == len(df)
     assert tr["delivered_at"].max() < va["delivered_at"].min() <= va["delivered_at"].max()
     assert va["delivered_at"].max() < te["delivered_at"].min()
+
+
+def test_sample_size_matches_statsmodels_and_grows_for_small_effects():
+    from statsmodels.stats.power import NormalIndPower
+    from statsmodels.stats.proportion import proportion_effectsize
+
+    from ecomm.ab_design import n_per_arm
+
+    ours = n_per_arm(0.10, 0.02)
+    ref = NormalIndPower().solve_power(
+        proportion_effectsize(0.12, 0.10), alpha=0.05, power=0.8, ratio=1
+    )
+    assert abs(ours - ref) / ref < 0.03
+    assert n_per_arm(0.02, 0.002) > n_per_arm(0.02, 0.005) > n_per_arm(0.02, 0.01)
+    assert n_per_arm(0.02, 0.005, power=0.9) > n_per_arm(0.02, 0.005, power=0.8)
+
+
+def test_break_even_and_srm():
+    from ecomm.ab_design import break_even_uplift, srm_p
+
+    assert break_even_uplift(1.0, 0.25, 100.0) == pytest.approx(0.04)
+    assert srm_p(5000, 5010) > 0.5
+    assert srm_p(5000, 5600) < 0.001
+
+
+def test_simulation_power_and_peeking_behave_and_are_reproducible():
+    from ecomm.ab_design import simulated_peeking, simulated_power
+
+    assert simulated_power(0.02, 0.0, 4000, sims=2000) < 0.09
+    assert simulated_power(0.02, 0.02, 4000, sims=2000) > 0.9
+    naive = simulated_peeking(0.02, 5000, 5, 0.05, sims=2000)
+    corrected = simulated_peeking(0.02, 5000, 5, 0.01, sims=2000)
+    assert naive > corrected and corrected < 0.07
+    assert simulated_power(0.02, 0.01, 3000, sims=500) == simulated_power(
+        0.02, 0.01, 3000, sims=500
+    )

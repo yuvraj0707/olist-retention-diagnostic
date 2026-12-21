@@ -3,7 +3,7 @@
 An end-to-end analytics project: find where a marketplace loses revenue and which lever pays back most.
 
 > **Status: in progress.** Setup, data assessment, and the funnel and revenue analysis are complete.
-> Delivery, review-text and repeat-purchase modelling analyses are complete. The A/B test design and the dashboard are not yet built.
+> Delivery, review-text and repeat-purchase modelling analyses are complete. The executive dashboard and the final recommendation are not yet built.
 > This README lists only verified facts and will be updated with results.
 
 ## Business question
@@ -39,6 +39,11 @@ From [`docs/analysis_04_repeat_model.md`](docs/analysis_04_repeat_model.md) (50,
 - 1.7% buy again within 180 days of delivery. Logistic regression and gradient boosting were tuned on validation months and the best was scored once on December 2017 to February 2018.
 - The signal is weak and unstable: validation ROC AUC 0.51 (no skill), test 0.57 (95% CI 0.54 to 0.61); the top 10% of scores holds 16% of repeat buyers (lift 1.6x). Order, delivery and payment facts alone barely separate who returns, so this score should not drive spend.
 - It ranks propensity, not uplift. Deciding whether a retention campaign pays needs a randomised test, which is the next step.
+
+From [`docs/analysis_05_ab_test_design.md`](docs/analysis_05_ab_test_design.md) (a proposed test; nothing has been run; costs and margins are labelled assumptions, simulations are labelled simulated):
+- Detecting a +30% relative lift in the 1.74% repeat rate (+0.52 pp) at 80% power needs about 11,300 people per arm, around 5 months of eligible customers plus 6 months of follow-up.
+- A contact costing BRL 0.50 needs an uplift as large as the whole base rate to break even at a 20% margin, so only very cheap contacts can pay.
+- Checks in simulation: power matches the formula, a no-effect test gives about 5% false positives, and looking at five interim results with a plain 5% test raises that to about 15%.
 
 ## Project structure
 ```

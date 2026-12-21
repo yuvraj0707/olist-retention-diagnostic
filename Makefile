@@ -16,6 +16,7 @@ analysis:  ## Regenerate docs/analysis_0*.md
 	$(PY) -m ecomm.analysis_delivery
 	$(PY) -m ecomm.analysis_reviews
 	$(PY) -m ecomm.analysis_repeat_model
+	$(PY) -m ecomm.ab_design
 
 test:
 	$(PY) -m pytest

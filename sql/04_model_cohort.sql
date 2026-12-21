@@ -52,6 +52,7 @@ SELECT
     f.is_late,
     COALESCE(CAST(v.review_by_T AS VARCHAR), 'none') AS review_by_T,
     r.next_order_gmv,
+    date_diff('day', f.delivered_at, r.next_purchase_at) AS days_to_next,
     COALESCE(r.next_purchase_at >  f.delivered_at + INTERVAL 1 DAY
              AND r.next_purchase_at <= f.delivered_at + INTERVAL 180 DAY, FALSE) AS repeat_after_T
 FROM fct_orders f
