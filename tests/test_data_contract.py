@@ -55,3 +55,37 @@ def test_repeat_purchase_rate_is_in_expected_range(con):
         WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1)
         SELECT avg(CASE WHEN k >= 2 THEN 1.0 ELSE 0.0 END) FROM x"""
     assert 0.01 < scalar(con, sql) < 0.10
+
+
+def test_mart_has_one_row_per_order(con):
+    assert scalar(con, "SELECT count(*) - count(DISTINCT order_id) FROM fct_orders") == 0
+    assert scalar(con, "SELECT count(*) FROM fct_orders") == scalar(
+        con, "SELECT count(*) FROM stg_orders"
+    )
+
+
+def test_mart_gmv_reconciles_to_raw_items(con):
+    raw = scalar(con, "SELECT sum(price + freight_value) FROM stg_order_items")
+    mart = scalar(con, "SELECT sum(gmv) FROM fct_orders")
+    assert abs(raw - mart) < 0.01
+
+
+def test_customer_order_sequence_starts_at_one(con):
+    sql = """SELECT count(*) FROM (
+        SELECT customer_unique_id, min(customer_order_seq) m FROM fct_orders
+        WHERE is_revenue_order GROUP BY 1) WHERE m <> 1"""
+    assert scalar(con, sql) == 0
+    assert (
+        scalar(
+            con,
+            "SELECT count(*) FROM fct_orders WHERE NOT is_revenue_order AND customer_order_seq IS NOT NULL",
+        )
+        == 0
+    )
+
+
+def test_funnel_is_monotonic(con):
+    f = con.sql(
+        "SELECT count(*), count(approved_at), count(shipped_at), count(delivered_at) FROM fct_orders"
+    ).fetchone()
+    assert list(f) == sorted(f, reverse=True)

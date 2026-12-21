@@ -1,5 +1,5 @@
 export PYTHONPATH := src
-.PHONY: setup db profile test lint format all
+.PHONY: setup db profile analysis test lint format all
 PY ?= python3
 
 setup:
@@ -11,6 +11,9 @@ db:        ## Build the DuckDB database from data/raw
 profile:   ## Regenerate docs/data_profile.md
 	$(PY) -m ecomm.profile
 
+analysis:  ## Regenerate docs/analysis_01_funnel_revenue.md
+	$(PY) -m ecomm.analysis_revenue
+
 test:
 	$(PY) -m pytest
 
@@ -20,4 +23,4 @@ lint:
 format:
 	ruff check --fix . && ruff format .
 
-all: lint test db profile
+all: lint db profile analysis test
