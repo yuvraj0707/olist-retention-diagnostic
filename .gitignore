@@ -27,3 +27,6 @@ venv/
 # Private reference material (book-derived skills, PDFs)
 .claude/
 references/
+
+# Dashboard exports are small aggregates (no row-level data) and are committed
+!dashboard/data/*.csv

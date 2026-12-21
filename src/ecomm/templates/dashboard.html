@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olist retention diagnostic: executive dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --plane: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+  --s1: #257de0; --s2: #f47230; --good: #006c10;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --good: #53c556;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+  --s1: #338ced; --s2: #e76624; --good: #53c556;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+.sub { color: var(--ink2); max-width: 760px; margin: 0; }
+button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--ring);
+  border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+button:hover { background: var(--grid); }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 22px 0 14px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px; }
+.tile .label { color: var(--ink2); font-size: 13px; }
+.tile .value { font-size: 30px; font-weight: 650; margin: 2px 0; }
+.tile .note { color: var(--ink2); font-size: 13px; }
+.grid { columns: 2 480px; column-gap: 14px; }
+.card { break-inside: avoid; margin-bottom: 14px; }
+.card h2 { font-size: 15px; margin: 0; font-weight: 650; }
+.card .csub { color: var(--ink2); font-size: 13px; margin: 2px 0 8px; }
+.card .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.card .toggle { font-size: 12px; padding: 3px 8px; white-space: nowrap; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--ink2); font-size: 12px; margin: 0 0 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.foot { color: var(--ink2); font-size: 12px; margin: 8px 0 0; }
+svg { width: 100%; height: auto; display: block; }
+svg text { font-family: inherit; fill: var(--ink2); font-size: 11px; }
+svg text.v { fill: var(--ink); font-weight: 600; }
+.mark { cursor: default; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink2); font-weight: 600; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--ring); border-radius: 8px; padding: 6px 9px; font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.16); display: none; max-width: 260px; z-index: 10; }
+.story { margin: 22px 0 6px; font-size: 15px; max-width: 860px; }
+.story b { font-weight: 650; }
+.sim { display: inline-block; font-size: 11px; border: 1px solid var(--ink2); border-radius: 6px;
+  padding: 0 6px; color: var(--ink2); margin-left: 6px; vertical-align: 1px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Olist retention diagnostic</h1>
+    <p class="sub">What drives revenue, whether late delivery costs repeat purchases, what unhappy customers write about, and what a retention test would need. Public Olist marketplace data, purchases 2017-01 to 2018-08. Each figure is rebuilt from the SQL in this repository.</p>
+  </div>
+  <button id="theme" aria-label="Switch between light and dark">Light / dark</button>
+</header>
+<p class="story" id="story"></p>
+<section class="tiles" id="tiles" aria-label="Key figures"></section>
+<section class="grid" id="charts"></section>
+<p class="foot">Source: Olist Brazilian e-commerce public dataset (CC BY-NC-SA 4.0). Hypothetical stakeholder; no real company decisions. Intervals are 95%. Details: <code>docs/analysis_01</code> to <code>05</code> and <code>docs/recommendation.md</code>.</p>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const D = __DATA__;
+const NS = 'http://www.w3.org/2000/svg';
+const fmt = {
+  n: v => v.toLocaleString('en-US', {maximumFractionDigits: 0}),
+  pct1: v => (v * 100).toFixed(1) + '%',
+  pct2: v => (v * 100).toFixed(2) + '%',
+  pct0: v => (v * 100).toFixed(0) + '%',
+  k: v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : String(Math.round(v)),
+  brl: v => 'BRL ' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : fmt.n(v)),
+};
+function svgEl(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = document.getElementById('tip');
+function addTip(node, html, label) {
+  node.classList.add('mark');
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('aria-label', label);
+  const show = (x, y) => { tip.innerHTML = html; tip.style.display = 'block';
+    const w = tip.offsetWidth;
+    tip.style.left = Math.min(x + 14, window.innerWidth - w - 8) + 'px'; tip.style.top = (y + 14) + 'px'; };
+  node.addEventListener('mousemove', e => show(e.clientX, e.clientY));
+  node.addEventListener('mouseleave', () => tip.style.display = 'none');
+  node.addEventListener('focus', () => { const r = node.getBoundingClientRect(); show(r.right, r.top); });
+  node.addEventListener('blur', () => tip.style.display = 'none');
+}
+const hbarPath = (x, y, w, h, r) => { r = Math.min(r, w, h / 2);
+  return `M${x} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x}Z`; };
+const vbarPath = (x, y, w, h, r) => { r = Math.min(r, w / 2, h);
+  return `M${x} ${y + h}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h}Z`; };
+function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+
+/* Horizontal bars: rows [{label, values:[...], tips:[...], ci:[[lo,hi],...]}], series [{name,color}] */
+function hbars(box, cfg) {
+  const W = 560, left = cfg.left || 150, right = 60, bh = 16, gap = 3, pad = 12;
+  const ns = cfg.series.length, groupH = ns * bh + (ns - 1) * gap, rowH = groupH + 16;
+  const H = 8 + cfg.rows.length * rowH + 26;
+  const max = cfg.max || niceMax(Math.max(...cfg.rows.flatMap(r => r.values.concat((r.ci || []).map(c => c ? c[1] : 0)))) * 1.08);
+  const x = v => left + (W - left - right) * v / max;
+  const s = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': cfg.aria}, box);
+  const ticks = cfg.ticks || 4;
+  for (let i = 0; i <= ticks; i++) { const v = max * i / ticks;
+    svgEl('line', {x1: x(v), x2: x(v), y1: 4, y2: H - 22, stroke: i ? 'var(--grid)' : 'var(--axis)', 'stroke-width': 1}, s);
+    svgEl('text', {x: x(v), y: H - 8, 'text-anchor': 'middle'}, s, cfg.axisFmt(v)); }
+  cfg.rows.forEach((r, i) => {
+    const y0 = 8 + i * rowH;
+    svgEl('text', {x: left - pad, y: y0 + groupH / 2 + 4, 'text-anchor': 'end'}, s, r.label);
+    r.values.forEach((v, j) => {
+      const y = y0 + j * (bh + gap), w = Math.max(x(v) - left, 1);
+      const p = svgEl('path', {d: hbarPath(left, y, w, bh, 4), fill: cfg.series[j].color}, s);
+      addTip(p, r.tips[j], r.tips[j].replace(/<[^>]+>/g, ' '));
+      let endX = left + w;
+      if (r.ci && r.ci[j]) { const [lo, hi] = r.ci[j], yc = y + bh / 2;
+        svgEl('line', {x1: x(lo), x2: x(hi), y1: yc, y2: yc, stroke: 'var(--ink)', 'stroke-width': 1.5}, s);
+        [lo, hi].forEach(c => svgEl('line', {x1: x(c), x2: x(c), y1: yc - 4, y2: yc + 4, stroke: 'var(--ink)', 'stroke-width': 1.5}, s));
+        endX = Math.max(endX, x(hi)); }
+      svgEl('text', {x: endX + 6, y: y + bh / 2 + 4, class: 'v'}, s, cfg.valFmt(v));
+    });
+  });
+}
+/* Columns: rows [{label, values:[...], tips:[...]}], series [{name,color}] */
+function columns(box, cfg) {
+  const W = 560, H = cfg.height || 250, l = 44, r = 8, t = 18, b = 34;
+  const ns = cfg.series.length, n = cfg.rows.length;
+  const max = cfg.max || niceMax(Math.max(...cfg.rows.flatMap(rr => rr.values)) * 1.08);
+  const y = v => t + (H - t - b) * (1 - v / max);
+  const slot = (W - l - r) / n, bw = Math.min(24, (slot - 6) / ns - 2), grp = ns * bw + (ns - 1) * 2;
+  const s = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': cfg.aria}, box);
+  for (let i = 0; i <= (cfg.ticks || 4); i++) { const v = max * i / (cfg.ticks || 4);
+    svgEl('line', {x1: l, x2: W - r, y1: y(v), y2: y(v), stroke: i ? 'var(--grid)' : 'var(--axis)', 'stroke-width': 1}, s);
+    svgEl('text', {x: l - 6, y: y(v) + 4, 'text-anchor': 'end'}, s, cfg.axisFmt(v)); }
+  cfg.rows.forEach((rr, i) => {
+    const cx = l + slot * i + slot / 2;
+    rr.values.forEach((v, j) => {
+      const x0 = cx - grp / 2 + j * (bw + 2), h = Math.max(y(0) - y(v), 1);
+      const p = svgEl('path', {d: vbarPath(x0, y(v), bw, h, 4), fill: cfg.series[j].color}, s);
+      addTip(p, rr.tips[j], rr.tips[j].replace(/<[^>]+>/g, ' '));
+      if (cfg.labelAll || (cfg.labelIdx && cfg.labelIdx.includes(i)))
+        svgEl('text', {x: x0 + bw / 2, y: y(v) - 5, 'text-anchor': 'middle', class: 'v'}, s, cfg.valFmt(v));
+    });
+    if (!cfg.tickEvery || i % cfg.tickEvery === 0) svgEl('text', {x: cx, y: H - 12, 'text-anchor': 'middle'}, s, rr.label);
+  });
+}
+function table(box, head, rows) {
+  const t = document.createElement('table');
+  t.innerHTML = '<thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  box.appendChild(t);
+}
+function card(cfg) {
+  const c = document.createElement('article'); c.className = 'card';
+  c.innerHTML = `<div class="row"><div><h2>${cfg.title}</h2><p class="csub">${cfg.sub}</p></div>
+    <button class="toggle" aria-pressed="false">View as table</button></div>`;
+  if (cfg.series.length > 1) { const lg = document.createElement('div'); lg.className = 'legend';
+    lg.innerHTML = cfg.series.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join(''); c.appendChild(lg); }
+  const chart = document.createElement('div'), tb = document.createElement('div'); tb.hidden = true;
+  c.appendChild(chart); c.appendChild(tb);
+  cfg.draw(chart); table(tb, cfg.tableHead, cfg.tableRows);
+  if (cfg.foot) { const f = document.createElement('p'); f.className = 'foot'; f.innerHTML = cfg.foot; c.appendChild(f); }
+  const btn = c.querySelector('.toggle');
+  btn.addEventListener('click', () => { const on = tb.hidden; tb.hidden = !on; chart.hidden = on;
+    btn.setAttribute('aria-pressed', on); btn.textContent = on ? 'View as chart' : 'View as table'; });
+  document.getElementById('charts').appendChild(c);
+}
+const S1 = 'var(--s1)', S2 = 'var(--s2)';
+const K = D.kpi;
+
+/* story + tiles */
+document.getElementById('story').innerHTML =
+  `<b>Revenue is growing by adding customers, not by keeping them.</b> Almost all growth came from order volume, only ${fmt.pct2(K.repeat_people / K.people)} of customers ever order twice, and a late first delivery wrecks the review score but does not detectably change whether people come back.`;
+const tiles = [
+  ['Revenue growth, Jan-Aug 2018 vs 2017', '+' + fmt.pct0(K.growth), `${fmt.brl(K.gmv_2017)} to ${fmt.brl(K.gmv_2018)}; ${fmt.pct0(K.volume_share)} from more orders, average order value ${fmt.n(K.aov_2017)} to ${fmt.n(K.aov_2018)}`],
+  ['Customers who ever order twice', fmt.pct2(K.repeat_people / K.people), `${fmt.n(K.repeat_people)} of ${fmt.n(K.people)} people`],
+  ['First deliveries that arrive late', fmt.pct1(D.late_share), `of ${fmt.n(D.first_orders)} first-time customers`],
+  ['Bad reviews: late vs on-time first order', fmt.pct0(D.late_bad_rate) + ' vs ' + fmt.pct0(D.on_time_bad_rate), 'score 1-2 among reviewed orders'],
+];
+document.getElementById('tiles').innerHTML = tiles.map(t => `<div class="tile"><div class="label">${t[0]}</div><div class="value">${t[1]}</div><div class="note">${t[2]}</div></div>`).join('');
+
+/* 1 monthly revenue */
+const mo = D.monthly, peak = mo.reduce((a, b) => b.gmv > a.gmv ? b : a);
+card({title: 'Monthly revenue (gmv)', sub: 'Item price plus freight on non-canceled orders, BRL. Growth is steady, with a November 2017 peak.',
+  series: [{name: 'gmv', color: S1}], aria: 'Column chart of monthly gmv',
+  draw: b => columns(b, {series: [{color: S1}], aria: 'Monthly gmv', axisFmt: fmt.k, valFmt: v => fmt.k(v), tickEvery: 3, labelIdx: [mo.indexOf(peak), mo.length - 1],
+    rows: mo.map(m => ({label: m.month, values: [m.gmv], tips: [`<b>${m.month}</b><br>gmv ${fmt.brl(m.gmv)}<br>${fmt.n(m.orders)} orders, average ${fmt.n(m.aov)}`]}))}),
+  tableHead: ['Month', 'Orders', 'gmv (BRL)', 'Average order'], tableRows: mo.map(m => [m.month, fmt.n(m.orders), fmt.n(m.gmv), fmt.n(m.aov)])});
+
+/* 2 bad review rate by delivery */
+const dl = D.delivery;
+card({title: 'Late delivery and bad reviews', sub: 'Share of reviewed first orders scoring 1-2, by delivery against the estimated date.',
+  series: [{name: 'bad review rate', color: S1}], aria: 'Bar chart of bad review rate by delivery bucket',
+  draw: b => hbars(b, {series: [{color: S1}], aria: 'Bad review rate by delivery bucket', axisFmt: fmt.pct0, valFmt: fmt.pct1, max: 1, left: 150,
+    rows: dl.map(d => ({label: d.bucket, values: [d.bad_review_rate], ci: [[d.bad_lo, d.bad_hi]],
+      tips: [`<b>${d.bucket}</b><br>${fmt.pct1(d.bad_review_rate)} bad (${fmt.pct1(d.bad_lo)} to ${fmt.pct1(d.bad_hi)})<br>${fmt.n(d.reviewed)} reviewed orders`]}))}),
+  tableHead: ['Delivery', 'Reviewed orders', 'Bad review rate', '95% CI'],
+  tableRows: dl.map(d => [d.bucket, fmt.n(d.reviewed), fmt.pct1(d.bad_review_rate), `${fmt.pct1(d.bad_lo)} to ${fmt.pct1(d.bad_hi)}`]),
+  foot: 'Whiskers are 95% confidence intervals.'});
+
+/* 3 repeat rate by delivery */
+card({title: 'Late delivery and coming back', sub: 'Share who order again within 180 days (after the first 24 hours). Intervals overlap: no detectable difference.',
+  series: [{name: 'repeat rate', color: S1}], aria: 'Bar chart of repeat rate by delivery bucket',
+  draw: b => hbars(b, {series: [{color: S1}], aria: 'Repeat rate by delivery bucket', axisFmt: fmt.pct1, valFmt: fmt.pct2, max: 0.03, ticks: 3, left: 150,
+    rows: dl.map(d => ({label: d.bucket, values: [d.repeat_rate], ci: [[d.repeat_lo, d.repeat_hi]],
+      tips: [`<b>${d.bucket}</b><br>${fmt.pct2(d.repeat_rate)} repeat (${fmt.pct2(d.repeat_lo)} to ${fmt.pct2(d.repeat_hi)})<br>${fmt.n(d.people)} people`]}))}),
+  tableHead: ['Delivery', 'People', 'Repeat within 180 days', '95% CI'],
+  tableRows: dl.map(d => [d.bucket, fmt.n(d.people), fmt.pct2(d.repeat_rate), `${fmt.pct2(d.repeat_lo)} to ${fmt.pct2(d.repeat_hi)}`]),
+  foot: 'Late versus on time, adjusted for state, category, basket and quarter: -0.28 pp (-0.69 to +0.14). The study could only detect gaps of about 0.6 pp or more.'});
+
+/* 4 themes */
+const th = D.themes;
+card({title: 'What bad reviews are about', sub: `Share of commented bad reviews mentioning each theme. Late orders: ${fmt.n(D.themes_n.late)} reviews; on-time orders: ${fmt.n(D.themes_n.on_time)}.`,
+  series: [{name: 'Late orders', color: S1}, {name: 'On-time orders', color: S2}], aria: 'Grouped bar chart of review themes',
+  draw: b => hbars(b, {series: [{color: S1}, {color: S2}], aria: 'Review themes late versus on-time', axisFmt: fmt.pct0, valFmt: fmt.pct0, left: 195,
+    rows: th.map(t => ({label: t.theme, values: [t.share_late, t.share_on_time],
+      tips: [`<b>${t.theme}</b><br>Late orders: ${fmt.pct1(t.share_late)}`, `<b>${t.theme}</b><br>On-time orders: ${fmt.pct1(t.share_on_time)}`]}))}),
+  tableHead: ['Theme', 'Late orders', 'On-time orders', 'All bad reviews'],
+  tableRows: th.map(t => [t.theme, fmt.pct1(t.share_late), fmt.pct1(t.share_on_time), fmt.pct1(t.share_all)]),
+  foot: 'Keyword tagger in Portuguese. A review can match several themes; about a third of bad reviews match none, so shares are a floor. Only 40% of orders carry a comment.'});
+
+/* 5 model capture */
+const cp = D.capture;
+card({title: 'Can we pick who will return?', sub: `Repeat buyers found in the top-scored people, December 2017 to February 2018 (${D.model.test_repeaters} repeat buyers). Test ROC AUC ${D.model.auc_test.toFixed(2)}; on validation ${D.model.auc_val.toFixed(2)}.`,
+  series: [{name: 'Model ranking', color: S1}, {name: 'Random pick', color: S2}], aria: 'Column chart comparing model capture with random pick',
+  draw: b => columns(b, {series: [{color: S1}, {color: S2}], aria: 'Capture of repeat buyers', axisFmt: fmt.pct0, valFmt: fmt.pct0, labelAll: true, max: 0.5, ticks: 5, height: 240,
+    rows: cp.map(c => ({label: 'Top ' + fmt.pct0(c.top_share), values: [c.captured, c.random_pick],
+      tips: [`<b>Top ${fmt.pct0(c.top_share)} by score</b><br>Captures ${fmt.pct1(c.captured)} of repeat buyers<br>95% CI ${fmt.pct1(c.captured_lo)} to ${fmt.pct1(c.captured_hi)}`, `<b>Random pick</b><br>Captures ${fmt.pct0(c.random_pick)}`]}))}),
+  tableHead: ['Top share', 'Model captures', '95% CI', 'Random pick'],
+  tableRows: cp.map(c => [fmt.pct0(c.top_share), fmt.pct1(c.captured), `${fmt.pct1(c.captured_lo)} to ${fmt.pct1(c.captured_hi)}`, fmt.pct0(c.random_pick)]),
+  foot: `Weak and unstable signal (${D.model.model}). It ranks propensity, not the effect of contacting someone.`});
+
+/* 6 sample sizes */
+const sz = D.sizes;
+card({title: 'Planned retention test: people per arm <span class="sim">calculation, not data</span>', sub: `To detect a lift in the ${fmt.pct2(D.base_rate)} repeat rate with 80% power at 5% significance. Only the baseline is measured; the lifts are assumptions.`,
+  series: [{name: 'people per arm', color: S1}], aria: 'Column chart of test sample size by lift',
+  draw: b => columns(b, {series: [{color: S1}], aria: 'People per arm by lift', axisFmt: fmt.k, valFmt: v => fmt.n(v), labelAll: true, height: 240,
+    rows: sz.map(s => ({label: '+' + fmt.pct0(s.relative_lift) + ' lift', values: [s.per_arm_80pct_power],
+      tips: [`<b>+${fmt.pct0(s.relative_lift)} relative lift</b><br>${s.absolute_lift_pp.toFixed(2)} pp<br>${fmt.n(s.per_arm_80pct_power)} people per arm`]}))}),
+  tableHead: ['Relative lift', 'Absolute lift', 'People per arm'],
+  tableRows: sz.map(s => ['+' + fmt.pct0(s.relative_lift), s.absolute_lift_pp.toFixed(2) + ' pp', fmt.n(s.per_arm_80pct_power)]),
+  foot: 'A BRL 0.50 contact needs an uplift as large as the whole base rate to break even at a 20% margin, so only very cheap contacts can pay (docs/analysis_05).'});
+
+document.getElementById('theme').addEventListener('click', () => {
+  const r = document.documentElement, cur = r.getAttribute('data-theme') ||
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  r.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+});
+</script>
+</body>
+</html>

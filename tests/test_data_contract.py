@@ -132,3 +132,26 @@ def test_model_cohort_one_row_per_person_and_no_leaky_outcomes(con):
     assert bad == 0
     rate = con.sql("SELECT avg(repeat_after_T::int) FROM fct_model_cohort").fetchone()[0]
     assert 0.005 < rate < 0.05
+
+
+def test_dashboard_numbers_match_the_reports(con):
+    from ecomm import dashboard as d
+
+    monthly, kpi = d.monthly_and_kpis(con)
+    assert (kpi["people"], kpi["repeat_people"]) == (94990, 2888)  # docs/data_profile.md
+    assert len(monthly) == 20 and monthly["month"].iloc[0] == "2017-01"
+    assert kpi["volume_share"] > 0.95  # growth is almost all order volume
+    deliv, late_share, n_first = d.delivery_tables(con)
+    assert deliv["people"].sum() == n_first
+    assert 0.07 < late_share < 0.085
+    on, short, long_ = deliv["bad_review_rate"].tolist()
+    assert on < short < long_
+    assert (deliv["repeat_lo"] <= deliv["repeat_rate"]).all()
+    assert (deliv["repeat_rate"] <= deliv["repeat_hi"]).all()
+
+
+def test_dashboard_template_has_one_data_slot():
+    from ecomm.dashboard import TEMPLATE
+
+    html = TEMPLATE.read_text(encoding="utf-8")
+    assert html.count("__DATA__") == 1

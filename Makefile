@@ -1,5 +1,5 @@
 export PYTHONPATH := src
-.PHONY: setup db profile analysis test lint format all
+.PHONY: setup db profile analysis dashboard test lint format all
 PY ?= python3
 
 setup:
@@ -18,6 +18,9 @@ analysis:  ## Regenerate docs/analysis_0*.md
 	$(PY) -m ecomm.analysis_repeat_model
 	$(PY) -m ecomm.ab_design
 
+dashboard:  ## Rebuild docs/dashboard.html and dashboard/data/*.csv
+	$(PY) -m ecomm.dashboard
+
 test:
 	$(PY) -m pytest
 
@@ -27,4 +30,4 @@ lint:
 format:
 	ruff check --fix . && ruff format .
 
-all: lint db profile analysis test
+all: lint db profile analysis dashboard test

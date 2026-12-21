@@ -127,6 +127,22 @@ def boot_ci(y: np.ndarray, p: np.ndarray, fn, n: int = N_BOOT, seed: int = SEED)
     return float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
 
 
+def select_model(tr: pd.DataFrame, va: pd.DataFrame):
+    """Fit every candidate on train, pick the best by validation average precision."""
+    rows, fitted = [], []
+    for name, model in candidates():
+        pipe = make_pipe(model)
+        pipe.fit(tr[FEATURES], tr["y"])
+        pv = pipe.predict_proba(va[FEATURES])[:, 1]
+        ap = average_precision_score(va["y"], pv)
+        auc = roc_auc_score(va["y"], pv)
+        cap = capture_at(va["y"].to_numpy(), pv, 0.2)
+        rows.append([name, f"{ap:.4f}", f"{auc:.3f}", pct(cap, 1)])
+        fitted.append((ap, name, pipe, auc))
+    _, name_best, pipe, auc_val = max(fitted, key=lambda t: t[0])
+    return rows, name_best, pipe, auc_val
+
+
 def main() -> None:
     df = load()
     tr, va, te = time_split(df)
@@ -166,17 +182,7 @@ def main() -> None:
     ]
 
     # 2. Model selection on validation
-    rows, fitted = [], []
-    for name, model in candidates():
-        pipe = make_pipe(model)
-        pipe.fit(tr[FEATURES], tr["y"])
-        pv = pipe.predict_proba(va[FEATURES])[:, 1]
-        ap = average_precision_score(va["y"], pv)
-        auc = roc_auc_score(va["y"], pv)
-        cap = capture_at(va["y"].to_numpy(), pv, 0.2)
-        rows.append([name, f"{ap:.4f}", f"{auc:.3f}", pct(cap, 1)])
-        fitted.append((ap, name, pipe, auc))
-    _, name_best, pipe, auc_val = max(fitted, key=lambda t: t[0])
+    rows, name_best, pipe, auc_val = select_model(tr, va)
     prev_va = va["y"].mean()
     body += [
         "## 2. Choosing a model on the validation months",
