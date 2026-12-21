@@ -1,5 +1,7 @@
 """Data-contract tests. Skipped automatically when data/raw is not present (e.g. in CI)."""
 
+import datetime as dt
+
 import duckdb
 import pytest
 
@@ -89,3 +91,20 @@ def test_funnel_is_monotonic(con):
         "SELECT count(*), count(approved_at), count(shipped_at), count(delivered_at) FROM fct_orders"
     ).fetchone()
     assert list(f) == sorted(f, reverse=True)
+
+
+def test_first_order_cohort_has_one_row_per_person_and_full_followup(con):
+    assert (
+        scalar(con, "SELECT count(*) - count(DISTINCT customer_unique_id) FROM fct_first_orders")
+        == 0
+    )
+    # 180 days of follow-up must fit inside the usable data (ends 2018-08-31).
+    last_first_order = scalar(con, "SELECT max(purchased_at) FROM fct_first_orders")
+    assert last_first_order + dt.timedelta(days=180) <= dt.datetime(2018, 8, 31, 23, 59, 59)
+
+
+def test_first_order_cohort_flags_are_consistent(con):
+    assert scalar(con, "SELECT count(*) FROM fct_first_orders WHERE is_late IS NULL") == 0
+    bad = """SELECT count(*) FROM fct_first_orders
+             WHERE repeat_180_excl_24h AND NOT repeat_180"""
+    assert scalar(con, bad) == 0

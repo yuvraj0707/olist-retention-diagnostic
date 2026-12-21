@@ -2,11 +2,11 @@
 name = "ecomm-retention-diagnostic"
 version = "0.1.0"
 description = "Revenue and retention diagnostic on the Olist Brazilian e-commerce dataset"
-requires-python = ">=3.10"
+requires-python = ">=3.9"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

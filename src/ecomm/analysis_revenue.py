@@ -71,7 +71,7 @@ def main() -> None:
     )[0]
     names = ["Purchased", "Approved", "Shipped (carrier)", "Delivered", "Delivered and reviewed"]
     rows = []
-    for i, (n, name) in enumerate(zip(f, names, strict=True)):
+    for i, (n, name) in enumerate(zip(f, names)):
         step = "" if i == 0 else f"{n / f[i - 1]:.2%}"
         rows.append((name, f"{n:,}", step, f"{n / f[0]:.2%}"))
     out += ["## 2. Order funnel (all orders, by timestamps)", ""]

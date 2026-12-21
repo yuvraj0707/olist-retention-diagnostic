@@ -11,8 +11,9 @@ db:        ## Build the DuckDB database from data/raw
 profile:   ## Regenerate docs/data_profile.md
 	$(PY) -m ecomm.profile
 
-analysis:  ## Regenerate docs/analysis_01_funnel_revenue.md
+analysis:  ## Regenerate docs/analysis_0*.md
 	$(PY) -m ecomm.analysis_revenue
+	$(PY) -m ecomm.analysis_delivery
 
 test:
 	$(PY) -m pytest

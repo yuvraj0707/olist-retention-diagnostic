@@ -3,7 +3,7 @@
 An end-to-end analytics project: find where a marketplace loses revenue and which lever pays back most.
 
 > **Status: in progress.** Setup, data assessment, and the funnel and revenue analysis are complete.
-> Delivery-experience analysis, modelling, A/B design, NLP and the dashboard are not yet built.
+> Delivery-experience analysis is complete. Predictive modelling, A/B design, NLP and the dashboard are not yet built.
 > This README lists only verified facts and will be updated with results.
 
 ## Business question
@@ -24,6 +24,11 @@ From [`docs/analysis_01_funnel_revenue.md`](docs/analysis_01_funnel_revenue.md),
 - 98.4% of that growth is order volume; average order value barely moved (158.5 to 160.5 BRL).
 - Repeat orders are 2.5% to 3.2% of revenue, so growth is consistent with new-customer acquisition rather than retention.
 - About 3% of orders never reach delivery, so order-level funnel loss is small.
+
+From [`docs/analysis_02_delivery_experience.md`](docs/analysis_02_delivery_experience.md) (55,227 first-time customers, 180-day follow-up):
+- A late first delivery goes with far more bad reviews: 58.2% vs 9.4% (difference +48.8 pp, 95% CI +47.3 to +50.3).
+- Repeat purchase differs little: -0.38 pp (95% CI -0.73 to +0.05); after adjustment the average effect is -0.28 pp (-0.69 to +0.14). This is not statistically detectable and the study could only detect gaps of about 0.6 pp or more.
+- Even if fully causal, repeat revenue at stake is about 0.02% of first-order revenue (upper range 0.05%), so delivery speed is a small lever for repeat revenue here. Effects on new-customer conversion are not measurable with this data.
 
 ## Project structure
 ```
